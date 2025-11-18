@@ -1,0 +1,79 @@
+# Créer le fichier avec le contenu directement
+cat > .gitignore << 'EOF'
+# ================================
+# ESP32-C6 Fichiers à ignorer
+# ================================
+
+# Fichiers de build
+/build/
+/sdkconfig
+/.vs/
+/.vscode/
+*.idf
+
+# Fichiers de projet
+/.project
+/.cproject
+/.settings/
+
+# Fichiers temporaires
+*.tmp
+*.temp
+
+# ================================
+# Python/Flask Fichiers à ignorer
+# ================================
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+env/
+venv/
+.venv/
+ENV/
+
+# Database
+*.db
+*.sqlite3
+agriculture.db
+
+# Flask instance
+instance/
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# IDE
+.idea/
+.vscode/
+
+# ================================
+# Système Fichiers à ignorer
+# ================================
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Backup files
+*.bak
+*.backup
+
+# Temporary files
+*.tmp
+*.temp
+EOF
