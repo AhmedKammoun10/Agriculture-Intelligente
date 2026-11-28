@@ -18,6 +18,7 @@ const float SCALER_SCALE[4] = {
     7.187063f 
 };
 
+// Paramètres appris du réseau : couches denses 4 → 8 → 4 → 1, stockées dans des tableaux.
 // Poids du modèle MLP
 const float WEIGHTS1[4][8] = {
     {-0.097696f, 0.070480f, -0.178323f, -0.015559f, 0.702834f, 0.044686f, 0.395363f, 0.522097f},
@@ -64,6 +65,7 @@ int predict_irrigation(float soil_moisture, float temperature,
     ESP_LOGI(TAG, "  Humidite air: %.1f%%", air_humidity);
     ESP_LOGI(TAG, "  Radiation solaire: %.1f MJ/m²/j", solar_radiation);
     
+    // Centre et réduit chaque mesure avec les paramètres du modèle.
     // Normalisation des entrées
     float inputs[4] = {
         (soil_moisture - SCALER_MEAN[0]) / SCALER_SCALE[0],
@@ -72,6 +74,7 @@ int predict_irrigation(float soil_moisture, float temperature,
         (solar_radiation - SCALER_MEAN[3]) / SCALER_SCALE[3]
     };
     
+    // Chaque neurone calcule une somme pondérée, ajoute son biais, puis applique ReLU.
     // Couche cachée 1
     float hidden1[8] = {0};
     for (int i = 0; i < 8; i++) {
@@ -99,11 +102,13 @@ int predict_irrigation(float soil_moisture, float temperature,
     }
     output += BIAS3;
     
+    // La sigmoïde produit une valeur comprise entre zéro et un.
     // Fonction sigmoid pour probabilité
     current_probability = 1.0f / (1.0f + expf(-output));
     
     ESP_LOGI(TAG, "Probabilite d'arrosage: %.3f", current_probability);
     
+    // Le résultat binaire utilise ici un seuil fixe de 0,5.
     // Seuil de décision
     return (current_probability > 0.5f) ? 1 : 0;
 }

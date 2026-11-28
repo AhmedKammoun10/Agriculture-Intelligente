@@ -3,6 +3,7 @@ from database.database import db
 from database.models import AgricultureData, SystemStats
 from config import Config
 
+# Couche de service : regroupe les opérations sur les mesures et les statistiques.
 class DataService:
     
     @staticmethod

@@ -48,7 +48,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: 
+            background:
                 radial-gradient(circle at 20% 80%, rgba(16, 185, 129, 0.1) 0%, transparent 50%),
                 radial-gradient(circle at 80% 20%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
                 radial-gradient(circle at 40% 40%, rgba(245, 158, 11, 0.05) 0%, transparent 50%);
@@ -154,7 +154,7 @@
             background: var(--card-bg);
             border-radius: 24px;
             padding: 40px;
-            box-shadow: 
+            box-shadow:
                 0 20px 40px rgba(0, 0, 0, 0.1),
                 0 0 0 1px rgba(255, 255, 255, 0.1);
             backdrop-filter: blur(20px);
@@ -322,7 +322,7 @@
             background: var(--card-bg);
             border-radius: 24px;
             padding: 30px;
-            box-shadow: 
+            box-shadow:
                 0 20px 40px rgba(0, 0, 0, 0.1),
                 0 0 0 1px rgba(255, 255, 255, 0.1);
             backdrop-filter: blur(20px);
@@ -449,7 +449,7 @@
             .dashboard {
                 grid-template-columns: 1fr;
             }
-            
+
             .stats-grid {
                 grid-template-columns: repeat(2, 1fr);
             }
@@ -459,11 +459,11 @@
             .sensors-grid {
                 grid-template-columns: 1fr;
             }
-            
+
             .stats-grid {
                 grid-template-columns: 1fr;
             }
-            
+
             .logo h1 {
                 font-size: 2.2em;
             }
@@ -533,7 +533,7 @@
                     </div>
 
                     <div id="device-info" class="device-info">
-                        <i class="fas fa-microchip"></i> <span id="device-id">esp32c6_field_001</span> | 
+                        <i class="fas fa-microchip"></i> <span id="device-id">esp32c6_field_001</span> |
                         <i class="fas fa-clock"></i> <span id="data-timestamp">--:--:--</span> |
                         <i class="fas fa-brain"></i> Confiance IA: <span id="probability">0.000</span>%
                     </div>
@@ -571,7 +571,7 @@
                             </div>
                             <div class="sensor-label">Humidité du Sol</div>
                         </div>
-                        
+
                         <div class="sensor-card">
                             <i class="fas fa-thermometer-half sensor-icon"></i>
                             <div id="temperature-value" class="sensor-value">
@@ -579,7 +579,7 @@
                             </div>
                             <div class="sensor-label">Température</div>
                         </div>
-                        
+
                         <div class="sensor-card">
                             <i class="fas fa-wind sensor-icon"></i>
                             <div id="humidity-value" class="sensor-value">
@@ -587,7 +587,7 @@
                             </div>
                             <div class="sensor-label">Humidité de l'Air</div>
                         </div>
-                        
+
                         <div class="sensor-card">
                             <i class="fas fa-sun sensor-icon"></i>
                             <div id="radiation-value" class="sensor-value">
@@ -652,6 +652,8 @@
 
     <script>
         let currentDataCount = 0;
+        let activityTimestamps = []; // Stocke les timestamps fixes pour chaque activité
+        let activityCounter = 0; // Compteur pour suivre l'ordre des activités
 
         // Mettre à jour les données silencieusement
         function updateDataSilently() {
@@ -660,11 +662,16 @@
                 .then(data => {
                     if (data.total_readings > currentDataCount) {
                         // Nouvelles données disponibles
+                        const newDataCount = data.total_readings - currentDataCount;
                         currentDataCount = data.total_readings;
+
+                        // Enregistrer le temps actuel pour les nouvelles activités
+                        recordNewActivities(newDataCount);
+
                         updateUI(data);
                         showSubtleNotification('Nouvelles données reçues');
                     }
-                    
+
                     // Mettre à jour le statut de connexion
                     updateConnectionStatus(data.is_connected);
                 })
@@ -672,6 +679,33 @@
                     console.error('Erreur:', error);
                     updateConnectionStatus(false);
                 });
+        }
+
+        // Enregistrer les timestamps pour les nouvelles activités
+        function recordNewActivities(count) {
+            const now = new Date();
+
+            // Ajouter un timestamp fixe pour chaque nouvelle activité
+            for (let i = 0; i < count; i++) {
+                // Créer un timestamp basé sur l'heure actuelle
+                const activityTime = new Date(now.getTime() - (i * 30 * 1000)); // Espacé de 30 secondes
+
+                activityTimestamps.unshift(
+                    activityTime.toLocaleTimeString('fr-FR', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        hour12: false
+                    })
+                );
+
+                activityCounter++;
+            }
+
+            // Garder seulement les 10 dernières activités
+            if (activityTimestamps.length > 10) {
+                activityTimestamps = activityTimestamps.slice(0, 10);
+            }
         }
 
         // Mettre à jour le statut de connexion
@@ -690,34 +724,46 @@
         function updateUI(data) {
             if (data.latest_data) {
                 const latest = data.latest_data;
-                
+                const now = new Date();
+
                 // Mettre à jour les valeurs des capteurs avec animation subtile
                 updateValueWithAnimation('soil-moisture-value', `${latest.soil_moisture.toFixed(1)}<span class="sensor-unit">%</span>`);
                 updateValueWithAnimation('temperature-value', `${latest.temperature.toFixed(1)}<span class="sensor-unit">°C</span>`);
                 updateValueWithAnimation('humidity-value', `${latest.air_humidity.toFixed(1)}<span class="sensor-unit">%</span>`);
                 updateValueWithAnimation('radiation-value', `${latest.solar_radiation.toFixed(1)}<span class="sensor-unit">MJ/m²/j</span>`);
-                
+
                 // Mettre à jour les statistiques
                 document.getElementById('total-readings').textContent = data.total_readings;
                 document.getElementById('irrigation-count').textContent = data.irrigation_count;
                 document.getElementById('avg-moisture').innerHTML = `${data.avg_moisture.toFixed(1)}<span class="sensor-unit">%</span>`;
                 document.getElementById('ai-confidence').textContent = latest.probability.toFixed(3);
-                
+
                 // Mettre à jour le statut d'irrigation
                 updateIrrigationStatus(latest.irrigation_decision);
-                
+
                 // Mettre à jour les informations de l'appareil
                 document.getElementById('device-id').textContent = latest.device_id;
-                document.getElementById('data-timestamp').textContent = latest.timestamp;
+                document.getElementById('data-timestamp').textContent = getCurrentTime();
                 document.getElementById('probability').textContent = (latest.probability * 100).toFixed(1);
-                document.getElementById('last-update').textContent = data.last_update_time;
-                
-                // Mettre à jour l'historique
+                document.getElementById('last-update').textContent = getCurrentTime();
+
+                // Mettre à jour l'historique avec timestamps fixes
                 updateHistory(data.recent_data);
-                
+
                 // Mettre à jour les stats de la base de données
                 updateDatabaseStats(data);
             }
+        }
+
+        // Obtenir l'heure actuelle formatée
+        function getCurrentTime() {
+            const now = new Date();
+            return now.toLocaleTimeString('fr-FR', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
         }
 
         // Mettre à jour une valeur avec animation subtile
@@ -746,32 +792,52 @@
             }
         }
 
-        // Mettre à jour l'historique
+        // Mettre à jour l'historique avec timestamps fixes
         function updateHistory(recentData) {
             const historyList = document.getElementById('history-list');
-            
+
             if (recentData && recentData.length > 0) {
-                historyList.innerHTML = recentData.map(item => `
-                    <div class="history-item">
-                        <div class="history-time">${item.timestamp}</div>
-                        <div class="history-data">
-                            <div><i class="fas fa-cloud-rain"></i> ${item.soil_moisture.toFixed(1)}%</div>
-                            <div><i class="fas fa-thermometer-half"></i> ${item.temperature.toFixed(1)}°C</div>
-                            <div><i class="fas fa-sun"></i> ${item.solar_radiation.toFixed(1)} MJ/m²/j</div>
+                // Utiliser les timestamps fixes que nous avons enregistrés
+                historyList.innerHTML = recentData.map((item, index) => {
+                    // Utiliser le timestamp fixe si disponible, sinon utiliser l'index
+                    const timestamp = activityTimestamps[index] ||
+                        formatFallbackTimestamp(index);
+
+                    return `
+                        <div class="history-item">
+                            <div class="history-time">${timestamp}</div>
+                            <div class="history-data">
+                                <div><i class="fas fa-cloud-rain"></i> ${item.soil_moisture.toFixed(1)}%</div>
+                                <div><i class="fas fa-thermometer-half"></i> ${item.temperature.toFixed(1)}°C</div>
+                                <div><i class="fas fa-sun"></i> ${item.solar_radiation.toFixed(1)} MJ/m²/j</div>
+                            </div>
+                            <div class="history-decision ${item.irrigation_decision ? '' : 'waiting'}">
+                                <i class="fas fa-${item.irrigation_decision ? 'check' : 'pause'}"></i>
+                                ${item.irrigation_decision ? 'IRRIGUER' : 'ATTENTE'}
+                            </div>
                         </div>
-                        <div class="history-decision ${item.irrigation_decision ? '' : 'waiting'}">
-                            <i class="fas fa-${item.irrigation_decision ? 'check' : 'pause'}"></i>
-                            ${item.irrigation_decision ? 'IRRIGUER' : 'ATTENTE'}
-                        </div>
-                    </div>
-                `).join('');
+                    `;
+                }).join('');
             }
+        }
+
+        // Format de secours pour les timestamps
+        function formatFallbackTimestamp(index) {
+            const now = new Date();
+            const pastTime = new Date(now.getTime() - (index * 30 * 1000));
+
+            return pastTime.toLocaleTimeString('fr-FR', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
         }
 
         // Mettre à jour les statistiques de la base de données
         function updateDatabaseStats(data) {
             document.getElementById('db-total').textContent = data.total_readings;
-            document.getElementById('db-last-update').textContent = new Date().toLocaleTimeString();
+            document.getElementById('db-last-update').textContent = getCurrentTime();
         }
 
         // Notification subtile (optionnelle)
@@ -793,7 +859,7 @@
             `;
             notification.textContent = message;
             document.body.appendChild(notification);
-            
+
             // Supprimer automatiquement après 2 secondes
             setTimeout(() => {
                 notification.style.opacity = '0';
@@ -811,6 +877,23 @@
                 .then(response => response.json())
                 .then(data => {
                     currentDataCount = data.total_readings;
+
+                    // Initialiser les timestamps pour les données existantes
+                    if (data.total_readings > 0) {
+                        const count = Math.min(data.total_readings, 10);
+                        for (let i = 0; i < count; i++) {
+                            const time = new Date(Date.now() - (i * 30 * 1000));
+                            activityTimestamps.push(
+                                time.toLocaleTimeString('fr-FR', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    second: '2-digit',
+                                    hour12: false
+                                })
+                            );
+                        }
+                    }
+
                     updateUI(data);
                     updateConnectionStatus(data.is_connected);
                 })
@@ -823,19 +906,25 @@
         function startAutoUpdate() {
             // Mise à jour immédiate
             loadInitialData();
-            
-            // Mise à jour toutes les 3 secondes
+
+            // Mise à jour des données toutes les 3 secondes
             setInterval(updateDataSilently, 3000);
+
+            // Mettre à jour l'heure de dernière mise à jour toutes les secondes
+            setInterval(() => {
+                document.getElementById('last-update').textContent = getCurrentTime();
+            }, 1000);
         }
 
         // Démarrer quand la page est chargée
         document.addEventListener('DOMContentLoaded', function() {
             startAutoUpdate();
-            
+
             // Ajouter un indicateur de base de données
             console.log('🌱 Agriculture Intelligente - Interface chargée');
             console.log('💾 Base de données SQLite active');
             console.log('🔄 Mise à jour automatique toutes les 3 secondes');
+            console.log('⏰ Timestamps fixes pour l\'activité historique');
         });
     </script>
 </body>

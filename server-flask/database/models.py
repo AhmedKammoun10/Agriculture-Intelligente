@@ -1,6 +1,7 @@
 from datetime import datetime
 from database.database import db
 
+# Une ligne représente une mesure reçue, avec les horodatages du client et du serveur.
 class AgricultureData(db.Model):
     __tablename__ = 'agriculture_data'
     

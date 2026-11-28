@@ -1,32 +1,28 @@
-# _Sample project_
+# Client ESP32-C6
 
-(See the README.md file in the upper level 'examples' directory for more information about examples.)
+Ce composant embarqué génère actuellement des mesures agricoles simulées, les transmet au modèle MLP local pour obtenir une décision d’irrigation, puis envoie les valeurs et la décision au serveur Flask.
 
-This is the simplest buildable example. The example is used by command `idf.py create-project`
-that copies the project to user specified path and set it's name. For more information follow the [docs page](https://docs.espressif.com/projects/esp-idf/en/latest/api-guides/build-system.html#start-a-new-project)
+## Prérequis
 
+- ESP-IDF installé et configuré dans le terminal.
+- ESP32-C6 relié au même réseau local que le serveur Flask.
+- Le serveur SQLite démarré et accessible sur le port `5001`.
 
+## Configuration réseau
 
-## How to use example
-We encourage the users to use the example as a template for the new projects.
-A recommended way is to follow the instructions on a [docs page](https://docs.espressif.com/projects/esp-idf/en/latest/api-guides/build-system.html#start-a-new-project).
+Dans `main/main.c`, configurez les constantes `WIFI_SSID`, `WIFI_PASS` et `SERVER_HOST` pour votre environnement local. Les identifiants fournis dans le dépôt sont masqués par `****`. Ne commitez pas de véritables identifiants Wi-Fi.
 
-## Example folder contents
+## Compilation et démarrage
 
-The project **sample_project** contains one source file in C language [main.c](main/main.c). The file is located in folder [main](main).
+Depuis ce dossier :
 
-ESP-IDF projects are built using CMake. The project build configuration is contained in `CMakeLists.txt`
-files that provide set of directives and instructions describing the project's source files and targets
-(executable, library, or both). 
-
-Below is short explanation of remaining files in the project folder.
-
+```bash
+idf.py build
+idf.py flash monitor
 ```
-├── CMakeLists.txt
-├── main
-│   ├── CMakeLists.txt
-│   └── main.c
-└── README.md                  This is the file you are currently reading
-```
-Additionally, the sample project contains Makefile and component.mk files, used for the legacy Make based build system. 
-They are not used or needed when building with CMake and idf.py.
+
+Le client envoie les mesures à `POST /api/irrigation`. Les détails de la charge utile sont documentés dans [`../docs/api.md`](../docs/api.md).
+
+## Limites du prototype
+
+Les entrées sont générées par le code de démonstration ; aucun pilote de capteur physique n’est utilisé dans le parcours actuel. La commande de pompe est également simulée dans les journaux, sans actionneur matériel.

@@ -17,9 +17,9 @@
 #include "lwip/netdb.h"
 #include "irrigation_model.h"
 
-#define WIFI_SSID      "TOPNET_BB18"
-#define WIFI_PASS      "4l4hij43b0"
-#define SERVER_HOST    "192.168.1.13"
+#define WIFI_SSID      "****"
+#define WIFI_PASS      "****"
+#define SERVER_HOST    "192.168.1.17"
 #define SERVER_PORT    5001
 
 static const char *TAG = "ESP32_Agriculture";

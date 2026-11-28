@@ -4,6 +4,7 @@ from config import Config
 from database.database import init_database, db
 from services.data_service import DataService
 
+# Point d'entrée HTTP : relie le tableau de bord, les routes API et les services.
 app = Flask(__name__)
 
 # Initialisation de la base de données
