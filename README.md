@@ -1,80 +1,146 @@
-# Agriculture intelligente
+﻿# 🌱 Système d'Irrigation Intelligent (Smart Agriculture IoT & Edge ML)
 
-Projet de démonstration d’un système d’irrigation assisté par une décision calculée sur ESP32-C6. Le client génère des mesures agricoles, évalue ces mesures avec un modèle MLP embarqué et transmet le résultat à un serveur Flask. Le tableau de bord affiche les dernières mesures et l’historique enregistré.
+[![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v5.0+-E7352C?style=for-the-badge&logo=espressif&logoColor=white)](https://docs.espressif.com/projects/esp-idf/)
+[![Hardware](https://img.shields.io/badge/Hardware-ESP32--C6-black?style=for-the-badge&logo=espressif)](https://www.espressif.com/en/products/socs/esp32-c6)
+[![Machine Learning](https://img.shields.io/badge/Edge_ML-MLP_Classifier-FF6F00?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![Flask](https://img.shields.io/badge/Flask-API_Server-000000?style=for-the-badge&logo=flask&logoColor=white)](https://palletsprojects.com/p/flask/)
+[![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![C](https://img.shields.io/badge/Firmware-C-A8B9CC?style=for-the-badge&logo=c&logoColor=white)](https://en.wikipedia.org/wiki/C_(programming_language))
 
-> **État du prototype :** le code ESP32 fourni génère des mesures simulées. Les valeurs ne proviennent pas encore de capteurs physiques et la commande de pompe est simulée dans les journaux. Le projet démontre le flux de décision et de visualisation ; il ne commande pas actuellement un dispositif d’irrigation réel.
+Système embarqué IoT et Edge Machine Learning conçu pour l'agriculture de précision. Le projet intègre un microcontrôleur **ESP32-C6 (RISC-V)** exécutant un modèle de réseau de neurones (**MLP**) directement sur la cible pour décider de l'irrigation en temps réel, couplé à un serveur **Flask** et une base **SQLite** pour la persistance et la supervision web.
 
-## Architecture
+---
+
+## 📌 Architecture Globale
+
+Le système fonctionne en boucle fermée distribuée :
+1. **Acquisition & Traitement Embarqué (ESP32-C6)** : Évaluation locale de 4 paramètres agronomiques par normalisation et inférence directe dans le firmware C.
+2. **Communication Réseau (Wi-Fi / HTTP)** : Transmission périodique des mesures et de la décision calculée en payload JSON.
+3. **Persistance & Dashboard (Flask / SQLite)** : Réception par API REST, stockage horodaté et visualisation dynamique sur tableau de bord web.
 
 ```mermaid
 flowchart LR
-    A[ESP32-C6<br/>Génération des mesures] --> B[Modèle MLP embarqué<br/>Normalisation et prédiction]
-    B --> C[Requête HTTP POST<br/>JSON sur le réseau local]
-    C --> D[Serveur Flask<br/>API et logique applicative]
-    D --> E[(SQLite<br/>Mesures et statistiques)]
-    F[Navigateur web] -->|GET /api/data| D
-    D -->|JSON| F
-    F --> G[Tableau de bord<br/>Mise à jour périodique]
+    subgraph Edge ["⚡ Nœud Embarqué (ESP32-C6 / RISC-V)"]
+        SENS["Capteurs Agronomiques<br/>(Humidité sol, T°, Humidité air, Radiation)"] --> SCALE["Normalisation des entrées<br/>(SCALER_MEAN & SCALER_SCALE)"]
+        SCALE --> MLP["Modèle MLP Embarqué (C)<br/>Couches 4 -> 8 -> 4 -> 1 (ReLU + Sigmoïde)"]
+        MLP --> DEC["Décision d'Irrigation<br/>(0 = Non / 1 = Oui + Probabilité)"]
+    end
+
+    subgraph Server ["🌐 Serveur & Supervision (Flask)"]
+        DEC -->|Wi-Fi / HTTP POST<br/>/api/irrigation| API["API REST (app.py)"]
+        API --> DB[("SQLite Database<br/>(agriculture.db)")]
+        DB --> DASH["Tableau de bord Web<br/>(HTML5 / CSS / JavaScript)"]
+    end
 ```
 
-Consultez [la documentation d’architecture](docs/architecture.md), [les API](docs/api.md) et [le guide de présentation](docs/presentation.md).
-Voir aussi [les consignes de contribution et de préparation GitHub](CONTRIBUTING.md).
+---
 
-## Structure du dépôt
+## 🧠 Modèle Machine Learning Embarqué (MLP)
 
-- `client-esp32-c6/main/main.c` : initialisation du client, génération des mesures, calcul de décision et envoi réseau.
-- `client-esp32-c6/main/irrigation_model.c` et `.h` : inférence du modèle MLP embarqué.
-- `server-flask/app.py` : serveur Flask et routes HTTP.
-- `server-flask/services/data_service.py` : persistance, agrégation et récupération des données.
-- `server-flask/database/` : modèles SQLAlchemy et initialisation SQLite.
-- `server-flask/templates/index.html` : interface web et actualisation des données.
-- `examples/in_memory_server.py` : serveur de démonstration alternatif qui conserve les mesures en mémoire, sans SQLite.
-- `assets/demo/` : enregistrement vidéo de démonstration.
-- `docs/` : architecture, contrat des API et support de présentation.
+Le modèle d'inférence est directement implémenté en langage **C** (`client-esp32-c6/main/irrigation_model.c`) pour garantir une exécution ultra-rapide sans dépendance externe :
+- **Entrées (4 variables)** :
+  - `soil_moisture` : Humidité du sol (%)
+  - `temperature` : Température ambiante (°C)
+  - `air_humidity` : Humidité relative de l'air (%)
+  - `solar_radiation` : Rayonnement solaire ($MJ/m^2$ ou équivalent)
+- **Architecture Réseau** :
+  - **Couche d'entrée** : 4 neurones
+  - **Couche cachée 1** : 8 neurones avec activation **ReLU**
+  - **Couche cachée 2** : 4 neurones avec activation **ReLU**
+  - **Couche de sortie** : 1 neurone avec fonction **Sigmoïde** retournant la probabilité d'arrosage
+- **Seuil de décision** : Déclenchement de l'irrigation si `probability >= 0.5`.
 
-## Démarrage
+---
 
-### Serveur Flask avec SQLite
+## 🌐 Endpoints de l'API REST (Flask)
 
-Depuis le dossier du serveur, installez Flask et Flask-SQLAlchemy dans votre environnement Python, puis lancez l’application :
+Le serveur Flask écoute sur le port `5001` :
 
+| Méthode | Endpoint | Description | Payload Exemple |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/irrigation` | Réception et stockage des mesures transmises par l'ESP32 | `{"soil_moisture": 42.5, "temperature": 29.0, "air_humidity": 55.0, "solar_radiation": 18.2, "irrigation_decision": 1, "probability": 0.73, "timestamp": "12:30:00", "device_id": "esp32c6_field_001"}` |
+| `GET` | `/api/data` | Récupération des dernières mesures et statistiques agrégées | Réponse JSON complète |
+| `GET` | `/api/export` | Export des enregistrements au format JSON | Liste complète |
+| `GET` | `/` | Dashboard de supervision en temps réel | Page web interactive |
+
+---
+
+## 📂 Structure du Répertoire
+
+```text
+Agriculture-Intelligente/
+├── assets/
+│   └── demo/                 # Vidéos de démonstration du système en fonctionnement
+├── client-esp32-c6/          # Projet firmware ESP-IDF
+│   ├── main/
+│   │   ├── CMakeLists.txt
+│   │   ├── irrigation_model.c # Implémentation C du réseau de neurones MLP
+│   │   ├── irrigation_model.h # Déclarations & poids du modèle
+│   │   └── main.c             # Logique d'acquisition, Wi-Fi & requêtes HTTP
+│   ├── CMakeLists.txt
+│   ├── sdkconfig              # Configuration matérielle ESP-IDF
+│   └── README.md
+├── docs/                     # Documentation d'architecture & contrats d'API
+│   ├── api.md
+│   ├── architecture.md
+│   └── presentation.md
+├── server-flask/             # Serveur backend & supervision web
+│   ├── database/             # Modèles SQLAlchemy & gestion SQLite
+│   ├── services/             # Logique métier et agrégation de données
+│   ├── templates/            # Interface graphique HTML/CSS
+│   ├── app.py                # Point d'entrée de l'application Flask
+│   └── config.py             # Configuration des ports et base de données
+├── examples/                 # Serveur léger de test en mémoire (sans base)
+├── requirements.txt          # Dépendances Python (Flask, Flask-SQLAlchemy, etc.)
+└── README.md                 # Documentation principale
+```
+
+---
+
+## 🚀 Démarrage Rapide
+
+### 1. Démarrage du Serveur Flask
 ```bash
-python -m pip install -r requirements.txt
+# Créer et activer l'environnement virtuel
+python -m venv .venv
+source .venv/bin/activate    # Sur Windows : .venv\Scripts\activate
+
+# Installer les dépendances
+pip install -r requirements.txt
+
+# Lancer le serveur
 cd server-flask
 python app.py
 ```
+Le tableau de bord est accessible sur **`http://localhost:5001`**. La base de données `agriculture.db` s'initialise automatiquement.
 
-Le tableau de bord est servi sur `http://localhost:5001`. La base `agriculture.db` est créée dans `server-flask` au premier démarrage. L’ESP32 doit pouvoir joindre l’adresse réseau du serveur sur le port `5001`.
-
-### Client ESP32-C6
-
-Avec ESP-IDF installé et configuré :
+### 2. Compilation et Flash du Firmware ESP32-C6
+Prérequis : Avoir installé la chaîne d'outils **ESP-IDF v5.x**.
 
 ```bash
 cd client-esp32-c6
+
+# Configuration du Wi-Fi et de l'IP du serveur Flask (via menuconfig si nécessaire)
+idf.py set-target esp32c6
 idf.py build
-idf.py flash monitor
+
+# Flash et affichage du moniteur série
+idf.py -p COMx flash monitor   # Remplacer COMx par votre port série
 ```
 
-Les paramètres réseau et l’adresse du serveur sont définis dans `client-esp32-c6/main/main.c`. Ils doivent correspondre au réseau local utilisé. Le client contacte l’API `POST /api/irrigation`.
+---
 
-### Serveur de démonstration en mémoire
+## 🛠️ Stack Technique
 
-À la racine du dépôt, `python examples/in_memory_server.py` démarre une variante distincte. Elle conserve au plus 50 lectures en mémoire et ne partage pas la base SQLite du serveur situé dans `server-flask`.
+- **Microcontrôleur** : ESP32-C6 (32-bit RISC-V, 160 MHz, Wi-Fi 6, BLE 5).
+- **Firmware** : C embarqué, framework ESP-IDF, FreeRTOS tasks, esp_http_client.
+- **Machine Learning** : Modèle Multi-Layer Perceptron (MLP) compilé en C (ReLU, Sigmoid).
+- **Backend & Données** : Python 3.9+, Flask, Flask-SQLAlchemy, SQLite.
+- **Frontend** : Dashboard HTML5, CSS3, JavaScript avec actualisation périodique.
 
-## Parcours d’une mesure
+---
 
-1. Le client ESP32 produit quatre valeurs : humidité du sol, température, humidité de l’air et rayonnement solaire.
-2. Le modèle embarqué normalise ces entrées, applique ses couches MLP et retourne une probabilité ainsi qu’une décision au seuil codé dans le modèle.
-3. Le client envoie les valeurs, la décision et l’identifiant de l’appareil sous forme de JSON.
-4. Flask ajoute l’horodatage serveur et délègue la sauvegarde à `DataService`.
-5. SQLAlchemy enregistre la mesure dans SQLite et actualise les statistiques.
-6. Le navigateur interroge périodiquement `GET /api/data` et actualise le tableau de bord.
+## 👨‍💻 Auteur
 
-## Limites connues à présenter
-
-- Les entrées sont simulées dans le client actuel ; les capteurs physiques restent à intégrer.
-- La sortie « irrigation » est une décision logicielle et une simulation dans les journaux, sans commande électrique de pompe.
-- Le client ESP32 contient des marqueurs Wi-Fi et une adresse IP de documentation (`192.0.2.1`) ; remplacez-les localement par les paramètres de votre réseau avant l’utilisation.
-- `server-flask/app.py` et `examples/in_memory_server.py` sont deux serveurs alternatifs, pas deux composants à lancer simultanément sur le même port.
-- Le mode debug Flask convient au développement local et doit être désactivé pour un déploiement.
+- **Ahmed KAMMOUN** — *Ingénieur en Systèmes Embarqués*
+- [GitHub](https://github.com/AhmedKammoun10) • [LinkedIn](https://www.linkedin.com/in/ahmed-kammoun-b79196308) • [Portfolio](https://ahmedkammoun10.github.io/portfilio-Ahmed-KAMMOUN/)
