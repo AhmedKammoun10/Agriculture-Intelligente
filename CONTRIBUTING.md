@@ -38,8 +38,8 @@ Les types usuels sont `feat`, `fix`, `docs`, `refactor`, `test` et `chore`. Un c
 
 - Confirmer que le diff ne contient que les fichiers prévus.
 - Vérifier que les bases SQLite, environnements virtuels, secrets et artefacts de build ne sont pas indexés ; le `.gitignore` couvre déjà les principaux cas.
-- Le code ESP32 affiche maintenant **** pour le SSID et le mot de passe. Renseignez les valeurs locales avant toute connexion. Le commit initial contient les anciennes valeurs et une clé Flask de démonstration. Le masquage du fichier courant ne retire pas les anciennes valeurs des commits déjà créés. Si les identifiants sont réels, renouvelez-les et assainissez le dépôt avant publication publique.
-- L’enregistrement `assets/demo/Enregistrement 2025-12-22 184942.mp4` est un fichier local non suivi d’environ 15 Mo. Décider explicitement s’il appartient au dépôt ; pour le versionner, envisager Git LFS. Ne pas l’ajouter implicitement avec `git add .`.
+- Les valeurs Wi-Fi du code ESP32 sont des marqueurs `****` ; configurez-les localement avant toute connexion et ne commitez jamais de vrais identifiants. Si des identifiants réels ont été utilisés, renouvelez-les avant publication. Les anciennes valeurs figurent dans l’historique initial : créez un nouvel historique propre avant de pousser.
+- Avant de versionner une vidéo de démonstration, vérifiez qu’elle ne montre ni informations de compte ni données personnelles.
 - `examples/in_memory_server.py` est également non suivi. L’ajouter seulement si la variante de serveur en mémoire doit faire partie du dépôt.
 - Aucun fichier de licence n’est fourni. Choisir une licence avec le propriétaire du projet avant de présenter le dépôt comme open source.
 

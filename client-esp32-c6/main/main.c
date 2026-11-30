@@ -19,7 +19,7 @@
 
 #define WIFI_SSID      "****"
 #define WIFI_PASS      "****"
-#define SERVER_HOST    "192.168.1.17"
+#define SERVER_HOST    "192.0.2.1" // Adresse de documentation : remplacez-la localement.
 #define SERVER_PORT    5001
 
 static const char *TAG = "ESP32_Agriculture";

@@ -6,7 +6,7 @@ class Config:
     DATABASE_PATH = os.path.join(BASE_DIR, 'agriculture.db')
     
     # Configuration Flask
-    SECRET_KEY = 'votre_cle_secrete_agriculture'
+    SECRET_KEY = os.environ.get('FLASK_SECRET_KEY')
     DEBUG = True
     
     # Configuration des données

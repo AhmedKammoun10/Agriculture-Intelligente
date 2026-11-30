@@ -75,6 +75,6 @@ Les paramètres réseau et l’adresse du serveur sont définis dans `client-esp
 
 - Les entrées sont simulées dans le client actuel ; les capteurs physiques restent à intégrer.
 - La sortie « irrigation » est une décision logicielle et une simulation dans les journaux, sans commande électrique de pompe.
-- Le client ESP32 contient des paramètres Wi-Fi et une adresse IP codés en dur ; configurez-les pour votre réseau avant l’utilisation.
+- Le client ESP32 contient des marqueurs Wi-Fi et une adresse IP de documentation (`192.0.2.1`) ; remplacez-les localement par les paramètres de votre réseau avant l’utilisation.
 - `server-flask/app.py` et `examples/in_memory_server.py` sont deux serveurs alternatifs, pas deux composants à lancer simultanément sur le même port.
 - Le mode debug Flask convient au développement local et doit être désactivé pour un déploiement.

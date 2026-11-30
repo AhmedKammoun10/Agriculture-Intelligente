@@ -1,14 +1,20 @@
-﻿# ESP-IDF build outputs and local configuration
+# ESP-IDF build outputs and local configuration
 build/
+**/build/
 sdkconfig
 sdkconfig.old
+**/sdkconfig
+**/sdkconfig.old
 
 # Python caches and virtual environments
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *$py.class
 .venv/
+**/.venv/
 venv/
+**/venv/
 ENV/
 env/
 
@@ -22,9 +28,13 @@ instance/
 .env
 .env.*
 !.env.example
+**/.env
+**/.env.*
+!**/.env.example
 
 # Editors
 .vscode/
+**/.vscode/
 .idea/
 .vs/
 
